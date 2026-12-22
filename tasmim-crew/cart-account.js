@@ -7,6 +7,7 @@ const money = n => `${Number(n || 0).toLocaleString('en-US')} د.ع`;
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
+const orderStatusLabel = status => ({ pending: 'قيد المراجعة', confirmed: 'تم قبول الطلب', processing: 'تم التجهيز', shipped: 'قيد التوصيل', delivered: 'تم التسليم', delayed: 'مؤجل', cancelled: 'ملغي', returned: 'راجع' }[status] || status);
 const toast = message => {
   const node = document.querySelector('#toast');
   node.textContent = message;
@@ -92,7 +93,7 @@ function renderCart() {
     const variant = item.variant_id ? getVariant(product, item.variant_id) : null;
     return `<div class="cart-line"><div><b>${escapeHtml(product.name)}</b><small>${escapeHtml(variantText(variant))} · ${money(product.price_iqd)} للقطعة</small></div><div class="cart-actions"><button type="button" data-minus="${index}" aria-label="تقليل الكمية">−</button><span>${item.quantity}</span><button type="button" data-plus="${index}" aria-label="زيادة الكمية">+</button></div><button type="button" class="btn outline" data-remove="${index}">إزالة</button></div>`;
   }).join('');
-  modalBody.innerHTML = `<button class="close" data-close aria-label="إغلاق">×</button><h2>سلة المشتريات</h2>${lines || '<p>السلة فارغة حالياً.</p>'}${lines ? `<div class="cart-summary"><span>المجموع</span><span>${money(cartTotal())}</span></div><p style="font-size:12px;color:#a8abb3">تُؤكد أجور التوصيل هاتفياً قبل تجهيز الطلب. الدفع الإلكتروني غير مربوط حالياً.</p><form id="checkoutForm"><div class="checkout-fields"><label>الاسم الكامل<input name="customer_name" required minlength="2" autocomplete="name"></label><label>رقم الهاتف<input name="customer_phone" required minlength="8" autocomplete="tel"></label><label>المحافظة<input name="city" required minlength="2" autocomplete="address-level1"></label><label class="wide">العنوان بالتفصيل<textarea name="address" required minlength="5" rows="3" autocomplete="street-address"></textarea></label></div><button class="btn lime" style="width:100%;margin-top:14px">إرسال الطلب</button></form>` : ''}`;
+  modalBody.innerHTML = `<button class="close" data-close aria-label="إغلاق">×</button><h2>سلة المشتريات</h2>${lines || '<p>السلة فارغة حالياً.</p>'}${lines ? `<div class="cart-summary"><span>قيمة المنتجات</span><span>${money(cartTotal())}</span></div><div class="cart-summary"><span>التوصيل</span><span>${money(5000)}</span></div><div class="cart-summary"><b>الإجمالي</b><b>${money(cartTotal()+5000)}</b></div><p style="font-size:12px;color:#a8abb3">أجور التوصيل 5,000 د.ع لكل المحافظات. بغداد: يومان إلى 3 أيام؛ المحافظات الأخرى: 3 إلى 4 أيام. الدفع الإلكتروني غير مربوط حالياً.</p><form id="checkoutForm"><div class="checkout-fields"><label>الاسم الكامل<input name="customer_name" required minlength="2" autocomplete="name"></label><label>رقم الهاتف<input name="customer_phone" required minlength="8" autocomplete="tel"></label><label>المحافظة<input name="city" required minlength="2" autocomplete="address-level1"></label><label class="wide">أقرب نقطة أو معلم واضح<input name="notes" required minlength="2" autocomplete="off"></label><label class="wide">العنوان بالتفصيل<textarea name="address" required minlength="5" rows="3" autocomplete="street-address"></textarea></label></div><button class="btn lime" style="width:100%;margin-top:14px">إرسال الطلب</button></form>` : ''}`;
 }
 function openCart() {
   renderCart();
@@ -124,7 +125,7 @@ async function openAccount() {
   body.textContent = 'جارٍ تحميل الطلبات...';
   const { data: orders, error } = await db.from('orders').select('id,order_number,status,total_iqd,created_at').eq('customer_user_id', session.user.id).order('created_at', { ascending: false }).limit(100);
   if (error) { body.textContent = 'تعذر تحميل طلبات الحساب.'; return; }
-  body.innerHTML = `<p>${escapeHtml(session.user.email || '')}</p>${orders?.length ? `<div style="overflow:auto"><table class="table"><tr><th>رقم الطلب</th><th>التاريخ</th><th>الحالة</th><th>الإجمالي</th></tr>${orders.map(order => `<tr><td>#${escapeHtml(order.order_number)}</td><td>${new Date(order.created_at).toLocaleDateString('ar-IQ')}</td><td>${escapeHtml(order.status)}</td><td>${money(order.total_iqd)}</td></tr>`).join('')}</table></div>` : '<p>لا توجد طلبات مرتبطة بهذا الحساب بعد.</p>'}`;
+  body.innerHTML = `<p>${escapeHtml(session.user.email || '')}</p>${orders?.length ? `<div style="overflow:auto"><table class="table"><tr><th>رقم الطلب</th><th>التاريخ</th><th>الحالة</th><th>الإجمالي</th></tr>${orders.map(order => `<tr><td>#${escapeHtml(order.order_number)}</td><td>${new Date(order.created_at).toLocaleDateString('ar-IQ')}</td><td>${escapeHtml(orderStatusLabel(order.status))}</td><td>${money(order.total_iqd)}</td></tr>`).join('')}</table></div>` : '<p>لا توجد طلبات مرتبطة بهذا الحساب بعد.</p>'}`;
 }
 async function submitOrder(event) {
   event.preventDefault();
@@ -137,7 +138,7 @@ async function submitOrder(event) {
     const response = await fetch(`${SUPABASE_URL}/functions/v1/tasmim-api`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-      body: JSON.stringify({ action: 'create-order', ...values, delivery_fee_iqd: 0, referral_code: new URLSearchParams(location.search).get('ref') || sessionStorage.getItem('tasmim_ref') || null, items })
+      body: JSON.stringify({ action: 'create-order', ...values, delivery_fee_iqd: 5000, referral_code: new URLSearchParams(location.search).get('ref') || sessionStorage.getItem('tasmim_ref') || null, items })
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'تعذر إرسال الطلب');
@@ -145,7 +146,7 @@ async function submitOrder(event) {
     saveCart();
     sessionStorage.removeItem('tasmim_ref');
     closeModal();
-    toast(`تم إرسال الطلب. الإجمالي ${money(result.order.total_iqd)} قبل أجور التوصيل`);
+    toast(`تم إرسال الطلب. الإجمالي ${money(result.order.total_iqd)}`);
     if (!document.querySelector('#account').classList.contains('hidden')) openAccount();
   } catch (error) { toast(error.message || 'تعذر إرسال الطلب'); }
 }
@@ -206,3 +207,4 @@ async function init() {
   saveCart();
 }
 init();
+
