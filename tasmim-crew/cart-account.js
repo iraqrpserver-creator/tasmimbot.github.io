@@ -38,6 +38,7 @@ style.textContent = `
   .productDetails { width:100%; border:0; background:transparent; color:inherit; text-align:right; font-weight:700; cursor:pointer; }
   @media(max-width:520px) { .checkout-fields { grid-template-columns:1fr; } .checkout-fields .wide { grid-column:auto; } .cart-line { grid-template-columns:1fr auto; } .cart-line > b { grid-column:1; } }
 `;
+style.textContent += '.orderTimeline{min-width:200px}.orderTimeline strong{display:block;font-size:12px;margin-bottom:6px}.orderSteps{display:flex;gap:3px;flex-wrap:wrap}.orderStep{font-size:9px;color:#777;border-top:2px solid #454b3b;padding-top:4px}.orderStep.done{color:#b2d900;border-color:#c6f000}.orderStatusSpecial{color:#da9d58}.detail-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}.detail-photo{max-height:66vh;object-fit:contain;border-radius:5px}.detail-option{margin:14px 0}.detail-option b{display:block;margin-bottom:8px}.detail-sizes{display:flex;flex-wrap:wrap;gap:7px}.detail-size{border:1px solid #41443c;background:#20221b;color:#fff;padding:9px 12px;border-radius:4px}.detail-size[aria-pressed=true]{background:#c6f000;color:#111;border-color:#c6f000}.detail-colors{display:flex;gap:9px;flex-wrap:wrap}.detail-color{width:30px;height:30px;border-radius:50%;border:2px solid #85897f}.detail-color[aria-pressed=true]{outline:2px solid #c6f000;outline-offset:3px}.detail-quantity{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.detail-quantity input{width:90px;padding:9px;background:#0e0f0c;color:white;border:1px solid #40433a}@media(max-width:620px){.detail-wrap{grid-template-columns:1fr}.detail-photo{max-height:42vh}}';
 document.head.append(style);
 
 const modal = document.createElement('div');
@@ -57,28 +58,31 @@ function saveCart() {
   document.querySelector('#cartCount').textContent = String(cart.reduce((sum, item) => sum + item.quantity, 0));
 }
 function productPhoto(product) {
-  const media = product.product_media || [];
-  const image = media.find(item => item.is_primary) || media[0];
-  return image ? db.storage.from('tasmim-products').getPublicUrl(image.storage_path).data.publicUrl : '';
-}
-function variantText(variant) {
+  const media=product.product_media||[];
+  const image=media.find(item=>item.is_primary)||media[0];
+  if(image)return db.storage.from('tasmim-products').getPublicUrl(image.storage_path).data.publicUrl;
+  const files={'essential-hoodie':'hoodie-light.jpg','hoodie-medium':'hoodie-medium.jpg','hoodie-oversized':'hoodie-oversized.jpg','hoodie-premium-zip':'hoodie-premium-zip.jpg','ring-tshirt':'tshirt-ring.jpg','tshirt-special-sizes':'tshirt-special-sizes.jpg','tshirt-half-oversized':'tshirt-half-oversized.jpg','light-zip-sweater':'sweater-light-zip.jpg'};
+  return './assets/catalog/'+(files[product.slug]||'hoodie-light.jpg');
+}function variantText(variant) {
   return [variant?.size, variant?.color].filter(Boolean).join(' / ') || 'قياس موحد';
 }
 function getVariant(product, id) {
   return (product.product_variants || []).find(variant => variant.id === id);
 }
 function findProduct(id) { return products.find(product => product.id === id); }
-function addToCart(productId, variantId) {
-  const product = findProduct(productId);
-  if (!product) return toast('المنتج غير متاح حالياً');
-  const variants = product.product_variants || [];
-  if (variants.length && !variantId) return toast('اختر المقاس أو اللون أولاً');
-  const variant = variantId ? getVariant(product, variantId) : null;
-  if (variantId && (!variant || variant.stock_quantity < 1)) return toast('هذا المقاس غير متوفر');
-  const existing = cart.find(item => item.product_id === productId && item.variant_id === (variantId || null));
-  if (existing && variant && existing.quantity >= variant.stock_quantity) return toast('وصلت إلى كامل الكمية المتوفرة');
-  if (existing) existing.quantity += 1;
-  else cart.push({ product_id: productId, variant_id: variantId || null, quantity: 1 });
+function addToCart(productId, variantId, quantity=1) {
+  const product=findProduct(productId);
+  if(!product)return toast('المنتج غير متاح حالياً');
+  const variants=product.product_variants||[];
+  if(variants.length&&!variantId)return toast('اختر المقاس واللون أولاً');
+  const variant=variantId?getVariant(product,variantId):null;
+  const count=Math.max(1,Math.floor(Number(quantity)||1));
+  if(!variant||variant.stock_quantity<count)return toast('هذا الخيار غير متوفر بالكمية المطلوبة');
+  if(Number(product.price_iqd)<1)return toast('سعر المنتج قيد التحديد');
+  const existing=cart.find(item=>item.product_id===productId&&item.variant_id===(variantId||null));
+  if(existing&&existing.quantity+count>variant.stock_quantity)return toast('وصلت إلى كامل الكمية المتوفرة');
+  if(existing)existing.quantity+=count;
+  else cart.push({product_id:productId,variant_id:variantId||null,quantity:count});
   saveCart();
   toast('أُضيف المنتج إلى السلة');
 }
@@ -99,19 +103,87 @@ function openCart() {
   renderCart();
   modal.classList.remove('hidden');
 }
+function colorHex(color){
+ return ({black:'#11120e',white:'#f5f5ef',brown:'#755743',maroon:'#792c3a',blue:'#234a95',turquoise:'#27b5b7',indigo:'#34428f',olive:'#596a3c',pink:'#d785a4',beige:'#c8ad87',gray:'#858782','off-white':'#e9e7dc'})[String(color||'').toLowerCase()]||'#777';
+}
+function colorName(color){
+ const map={black:'أسود',white:'أبيض',brown:'جوزي',maroon:'ماروني',blue:'أزرق',turquoise:'تركواز',indigo:'نيلي',olive:'زيتوني',pink:'وردي',beige:'بيج',gray:'رصاصي','off-white':'أوف وايت'};
+ return map[String(color||'').toLowerCase()]||color||'';
+}
 function openProduct(product) {
-  const image = productPhoto(product);
-  const variants = product.product_variants || [];
-  openModal(`<button class="close" data-close aria-label="إغلاق">×</button>${image ? `<img class="detail-photo" src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}">` : ''}<h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(product.description || '')}</p><div class="cart-summary"><span>السعر</span><b>${money(product.price_iqd)}</b></div>${variants.length ? `<label>المقاس / اللون<select id="detailVariant" style="display:block;width:100%;padding:11px;margin-top:7px"><option value="">اختر المقاس أو اللون</option>${variants.map(variant => `<option value="${variant.id}" ${variant.stock_quantity < 1 ? 'disabled' : ''}>${escapeHtml(variantText(variant))} — المتوفر ${variant.stock_quantity}</option>`).join('')}</select></label>` : ''}<button type="button" class="btn lime" id="detailAdd" style="width:100%;margin-top:14px">أضف إلى السلة</button>`);
-  modal.querySelector('#detailAdd').onclick = () => {
-    addToCart(product.id, modal.querySelector('#detailVariant')?.value || null);
-  };
+ const image=productPhoto(product);
+ const variants=product.product_variants||[];
+ const sizes=[...new Set(variants.map(v=>v.size).filter(Boolean))];
+ const colors=[...new Set(variants.map(v=>v.color).filter(Boolean))];
+ const initial=variants[0]||null;
+ let selectedSize=initial?.size||null;
+ let selectedColor=initial?.color||null;
+ const sizeButtons=sizes.map(size=>'<button type="button" class="detail-size" data-detail-size="'+escapeHtml(size)+'" aria-pressed="'+(size===selectedSize)+'">'+escapeHtml(size)+'</button>').join('');
+ const colorButtons=colors.map(color=>'<button type="button" class="detail-color" data-detail-color="'+escapeHtml(color)+'" aria-label="'+escapeHtml(colorName(color))+'" title="'+escapeHtml(colorName(color))+'" aria-pressed="'+(color===selectedColor)+'" style="background:'+colorHex(color)+'"></button>').join('');
+ const noVariants=variants.length?'':'<p>المقاسات والألوان غير مضافة لهذا المنتج بعد.</p>';
+ let html='<button class="close" data-close aria-label="إغلاق">×</button><div class="detail-wrap">'+
+  (image?'<img class="detail-photo" src="'+escapeHtml(image)+'" alt="'+escapeHtml(product.name)+'">':'')+
+  '<div class="detail-content"><div class="eyebrow">PRODUCT / '+escapeHtml(product.slug||'')+'</div><h2>'+escapeHtml(product.name)+'</h2><p>'+escapeHtml(product.description||'')+'</p>'+
+  '<div class="cart-summary"><span>السعر</span><b>'+money(product.price_iqd)+'</b></div>'+
+  (sizes.length?'<div class="detail-option"><b>المقاس</b><div class="detail-sizes">'+sizeButtons+'</div></div>':'')+
+  (colors.length?'<div class="detail-option"><b>اللون</b><div class="detail-colors">'+colorButtons+'</div><small id="selectedColorName"></small></div>':'')+
+  noVariants+'<p id="variantAvailability" class="stock-pill out">اختر المقاس واللون</p>'+
+  '<label class="detail-quantity">الكمية<input id="detailQuantity" type="number" min="1" value="1" inputmode="numeric"></label>'+
+  '<button type="button" class="btn lime" id="detailAdd" style="width:100%;margin-top:14px" disabled>أضف إلى السلة</button></div></div>';
+ openModal(html);
+ const update=()=>{
+  const variant=variants.find(v=>(!selectedSize||v.size===selectedSize)&&(!selectedColor||v.color===selectedColor))||null;
+  modal.querySelectorAll('[data-detail-size]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.detailSize===selectedSize)));
+  modal.querySelectorAll('[data-detail-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.detailColor===selectedColor)));
+  const status=modal.querySelector('#variantAvailability');
+  const add=modal.querySelector('#detailAdd');
+  if(variant){
+   status.textContent=variant.stock_quantity>0?'المخزون المتوفر: '+variant.stock_quantity:'غير متوفر حالياً';
+   status.classList.toggle('out',variant.stock_quantity<1);
+   add.disabled=variant.stock_quantity<1||Number(product.price_iqd)<1;
+   modal.querySelector('#detailQuantity').max=String(Math.max(1,variant.stock_quantity));
+   const colorNode=modal.querySelector('#selectedColorName');if(colorNode)colorNode.textContent=selectedColor?colorName(selectedColor):'';
+  }else{
+   status.textContent='لا يوجد مخزون مسجل لهذا الخيار';
+   status.classList.add('out');add.disabled=true;
+  }
+ };
+ modal.querySelectorAll('[data-detail-size]').forEach(b=>b.onclick=()=>{selectedSize=b.dataset.detailSize;update()});
+ modal.querySelectorAll('[data-detail-color]').forEach(b=>b.onclick=()=>{selectedColor=b.dataset.detailColor;update()});
+ update();
+ modal.querySelector('#detailAdd').onclick=()=>{
+  const variant=variants.find(v=>(!selectedSize||v.size===selectedSize)&&(!selectedColor||v.color===selectedColor));
+  if(!variant)return toast('اختر المقاس واللون');
+  const quantity=Math.max(1,Math.min(Number(variant.stock_quantity),Number(modal.querySelector('#detailQuantity').value)||1));
+  addToCart(product.id,variant.id,quantity);
+ };
+}
+function openTwin(){
+ const options=products.filter(p=>p.slug?.startsWith('hoodie')).flatMap(p=>(p.product_variants||[]).filter(v=>Number(v.stock_quantity)>0).map(v=>({product:p,variant:v})));
+ if(!options.length){
+  openModal('<button class="close" data-close aria-label="إغلاق">×</button><div class="eyebrow">TWIN / TWO PIECES</div><h2>اختيار Twin</h2><p>اختَر قياس كل قطعة بشكل مستقل. حالياً ماكو مخزون مسجل للهوديات، لذلك ما نقدر نضيف طلباً للسلة.</p>');
+  return;
+ }
+ const choiceList=options.map(x=>'<option value="'+x.product.id+'|'+x.variant.id+'">'+escapeHtml(x.product.name)+' — '+escapeHtml(variantText(x.variant))+' — '+x.variant.stock_quantity+' متوفر</option>').join('');
+ openModal('<button class="close" data-close aria-label="إغلاق">×</button><div class="eyebrow">TWIN / TWO PIECES</div><h2>اختيار القطعتين</h2><label>القطعة الأولى<select id="twinOne">'+choiceList+'</select></label><label>القطعة الثانية<select id="twinTwo">'+choiceList+'</select></label><button class="btn lime" id="twinAdd" type="button" style="width:100%">أضف القطعتين للسلة</button>');
+ modal.querySelector('#twinAdd').onclick=()=>{
+  const a=modal.querySelector('#twinOne').value.split('|'),b=modal.querySelector('#twinTwo').value.split('|');
+  const va=getVariant(findProduct(a[0])||{},a[1]),vb=getVariant(findProduct(b[0])||{},b[1]);
+  if(!va||!vb||va.stock_quantity<1||vb.stock_quantity<1){toast('المخزون غير كافٍ');return}
+  if(a[0]===b[0]&&a[1]===b[1]&&va.stock_quantity<2){toast('المخزون لا يكفي لقطعتين من الخيار نفسه');return}
+  addToCart(a[0],a[1],1);addToCart(b[0],b[1],1);closeModal();
+ };
 }
 async function getSession() {
   const { data } = await db.auth.getSession();
   return data.session;
 }
-async function openAccount() {
+function statusTimeline(status){
+ const steps=[['pending','قيد المراجعة'],['confirmed','تم قبول الطلب'],['processing','تم التجهيز'],['shipped','قيد التوصيل'],['delivered','تم التسليم']];
+ const current=steps.findIndex(step=>step[0]===status);
+ if(current<0)return '<strong class="orderStatusSpecial">'+escapeHtml(orderStatusLabel(status))+'</strong>';
+ return '<div class="orderTimeline"><strong>'+escapeHtml(orderStatusLabel(status))+'</strong><div class="orderSteps">'+steps.map((step,index)=>'<span class="orderStep '+(index<=current?'done':'')+'">'+escapeHtml(step[1])+'</span>').join('')+'</div></div>';
+}async function openAccount() {
   document.querySelectorAll('main > section').forEach(section => section.classList.toggle('hidden', section.id !== 'account'));
   document.querySelector('#hero').classList.add('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,7 +197,7 @@ async function openAccount() {
   body.textContent = 'جارٍ تحميل الطلبات...';
   const { data: orders, error } = await db.from('orders').select('id,order_number,status,total_iqd,created_at').eq('customer_user_id', session.user.id).order('created_at', { ascending: false }).limit(100);
   if (error) { body.textContent = 'تعذر تحميل طلبات الحساب.'; return; }
-  body.innerHTML = `<p>${escapeHtml(session.user.email || '')}</p>${orders?.length ? `<div style="overflow:auto"><table class="table"><tr><th>رقم الطلب</th><th>التاريخ</th><th>الحالة</th><th>الإجمالي</th></tr>${orders.map(order => `<tr><td>#${escapeHtml(order.order_number)}</td><td>${new Date(order.created_at).toLocaleDateString('ar-IQ')}</td><td>${escapeHtml(orderStatusLabel(order.status))}</td><td>${money(order.total_iqd)}</td></tr>`).join('')}</table></div>` : '<p>لا توجد طلبات مرتبطة بهذا الحساب بعد.</p>'}`;
+  body.innerHTML = `<p>${escapeHtml(session.user.email || '')}</p>${orders?.length ? `<div style="overflow:auto"><table class="table"><tr><th>رقم الطلب</th><th>التاريخ</th><th>الحالة</th><th>الإجمالي</th></tr>${orders.map(order => `<tr><td>#${escapeHtml(order.order_number)}</td><td>${new Date(order.created_at).toLocaleDateString('ar-IQ')}</td><td>${statusTimeline(order.status)}</td><td>${money(order.total_iqd)}</td></tr>`).join('')}</table></div>` : '<p>لا توجد طلبات مرتبطة بهذا الحساب بعد.</p>'}`;
 }
 async function submitOrder(event) {
   event.preventDefault();
@@ -170,11 +242,14 @@ document.addEventListener('click', event => {
   const detailTarget = event.target.closest('.photo, .card h3');
   if (detailTarget) {
     const card = detailTarget.closest('.card');
-    const id = card?.querySelector('[data-buy]')?.dataset.buy;
+    const id = card?.querySelector('[data-product-detail]')?.dataset.productDetail || card?.querySelector('[data-buy]')?.dataset.buy;
     const product = id && findProduct(id);
     if (product) { event.preventDefault(); event.stopImmediatePropagation(); openProduct(product); }
     return;
   }
+  const detailButton=event.target.closest('[data-product-detail]');
+  if(detailButton){const p=findProduct(detailButton.dataset.productDetail);if(p){event.preventDefault();event.stopImmediatePropagation();openProduct(p)}return}
+  if(event.target.closest('[data-twin-start]')){event.preventDefault();event.stopImmediatePropagation();openTwin();return}
   const closeButton = event.target.closest('[data-close]');
   if (closeButton || event.target === modal) { closeModal(); return; }
   const plus = event.target.closest('[data-plus]');
@@ -201,10 +276,12 @@ modal.addEventListener('submit', event => {
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
 
 async function init() {
-  const { data, error } = await db.from('products').select('id,name,description,price_iqd,product_media(storage_path,is_primary),product_variants(id,size,color,stock_quantity)').eq('status', 'active');
+  const { data, error } = await db.from('products').select('id,name,slug,description,price_iqd,product_media(storage_path,is_primary),product_variants(id,size,color,stock_quantity)').eq('status', 'active');
   if (error) console.warn('TASMIM product details unavailable', error.message);
   products = data || [];
   saveCart();
 }
 init();
+
+
 

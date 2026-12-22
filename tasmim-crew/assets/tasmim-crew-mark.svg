@@ -1,15 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="title desc">
-<title id="title">TASMIM CREW</title><desc id="desc">Angular interlocking T and C mark in black and acid lime.</desc>
-<rect width="760" height="220" fill="#f6f7f1"/>
-<g transform="translate(26 18)">
-  <path d="M18 18H166L204 56V164H96V126H160V72H18Z" fill="#11120e"/>
-  <path d="M52 52H132V90H90V144H190V182H52Z" fill="#c6f000"/>
-  <path d="M132 52H204V126H166V90H132Z" fill="#f6f7f1"/>
-  <path d="M18 18H56V56H18Z" fill="#c6f000"/>
-</g>
-<g font-family="Manrope,Arial,sans-serif" font-weight="800" letter-spacing="-2">
-  <text x="270" y="112" font-size="76" fill="#11120e">TASMIM</text>
-  <text x="276" y="164" font-size="33" letter-spacing="10" fill="#879f00">CREW</text>
-</g>
-<path d="M276 181H706" stroke="#c6f000" stroke-width="6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+<title id="title">TASMIM Crew mark</title><desc id="desc">An angular woven loop in acid lime and ivory.</desc>
+<path fill="#c6f000" d="M10 11h34l10 10v32H20L10 43V11Zm10 9v19l4 4h21V25l-4-5H20Z"/>
+<path fill="#11120e" d="M24 20h21v9H31v13H20v-9h4V20Zm17 18h9v8H41z"/>
+<path fill="#fff" d="M31 26h9v7h-9z"/>
 </svg>
+
