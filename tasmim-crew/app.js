@@ -85,7 +85,7 @@ function catalogImage(p){
  const media=(p.product_media||[]).find(x=>x.is_primary)||(p.product_media||[])[0];
  if(media)return URL+'/storage/v1/object/public/tasmim-products/'+media.storage_path;
  const files={'essential-hoodie':'hoodie-light.jpg','hoodie-medium':'hoodie-medium.jpg','hoodie-oversized':'hoodie-oversized.jpg','hoodie-premium-zip':'hoodie-premium-zip.jpg','ring-tshirt':'tshirt-ring.jpg','tshirt-special-sizes':'tshirt-special-sizes.jpg','tshirt-half-oversized':'tshirt-half-oversized.jpg','light-zip-sweater':'sweater-light-zip.jpg'};
- return './assets/catalog/'+(files[p.slug]||'hoodie-light.jpg');
+ return './assets/catalog/'+(files[p.slug]||'hoodie-light.jpg')+'?v=20261223-color-stock-studio-v4';
 }
 function cardMarkup(p){
  const stock=(p.product_variants||[]).reduce((sum,v)=>sum+Number(v.stock_quantity||0),0);
@@ -165,7 +165,7 @@ async function loadAssets(){
  const platformNames={tiktok:'TikTok',instagram:'Instagram',facebook:'Facebook',whatsapp:'WhatsApp'};
  root.innerHTML=list.map(p=>{
   const media=(p.product_media||[]).find(x=>x.is_primary)||(p.product_media||[])[0];
-  const image=media?db.storage.from('tasmim-products').getPublicUrl(media.storage_path).data.publicUrl:'./assets/catalog/'+(fallbacks[p.slug]||'hoodie-light.jpg')+'?v=20261223-color-stock-studio-v2';
+  const image=media?db.storage.from('tasmim-products').getPublicUrl(media.storage_path).data.publicUrl:'./assets/catalog/'+(fallbacks[p.slug]||'hoodie-light.jpg')+'?v=20261223-color-stock-studio-v4';
   const stock=(p.product_variants||[]).reduce((n,v)=>n+Number(v.stock_quantity||0),0);
   const saved=assets.filter(a=>a.product_id===p.id);
   const baseDescription=String(p.description||'').trim();
