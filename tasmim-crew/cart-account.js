@@ -106,6 +106,19 @@ function openCart() {
 function colorHex(color){
  return ({black:'#11120e',white:'#f5f5ef',brown:'#755743',maroon:'#792c3a',blue:'#234a95',turquoise:'#27b5b7',indigo:'#34428f',olive:'#596a3c',pink:'#d785a4',beige:'#c8ad87',gray:'#858782','off-white':'#e9e7dc'})[String(color||'').toLowerCase()]||'#777';
 }
+function colorMatrix(color){
+ const hex=colorHex(color)==='#f5f5ef'?'#d9d9d3':colorHex(color);
+ const rgb=hex.match(/[a-f\d]{2}/gi)?.map(value=>parseInt(value,16)/255)||[.4,.4,.4];
+ return `${(1-rgb[0]).toFixed(4)} 0 0 0 ${rgb[0].toFixed(4)} 0 ${(1-rgb[1]).toFixed(4)} 0 0 ${rgb[1].toFixed(4)} 0 0 ${(1-rgb[2]).toFixed(4)} 0 ${rgb[2].toFixed(4)} 0 0 0 1 0`;
+}
+function setProductPhotoColor(color){
+ const matrix=modal.querySelector('#productColorMatrix');
+ const photo=modal.querySelector('.detail-photo');
+ if(!matrix||!photo)return;
+ if(!color){photo.style.filter='';return}
+ matrix.setAttribute('values',colorMatrix(color));
+ photo.style.filter='url(#productGarmentColor)';
+}
 function colorName(color){
  const map={black:'أسود',white:'أبيض',brown:'جوزي',maroon:'ماروني',blue:'أزرق',turquoise:'تركواز',indigo:'نيلي',olive:'زيتوني',pink:'وردي',beige:'بيج',gray:'رصاصي','off-white':'أوف وايت'};
  return map[String(color||'').toLowerCase()]||color||'';
@@ -121,7 +134,7 @@ function openProduct(product) {
  const sizeButtons=sizes.map(size=>'<button type="button" class="detail-size" data-detail-size="'+escapeHtml(size)+'" aria-pressed="'+(size===selectedSize)+'">'+escapeHtml(size)+'</button>').join('');
  const colorButtons=colors.map(color=>'<button type="button" class="detail-color" data-detail-color="'+escapeHtml(color)+'" aria-label="'+escapeHtml(colorName(color))+'" title="'+escapeHtml(colorName(color))+'" aria-pressed="'+(color===selectedColor)+'" style="background:'+colorHex(color)+'"></button>').join('');
  const noVariants=variants.length?'':'<p>المقاسات والألوان غير مضافة لهذا المنتج بعد.</p>';
- let html='<button class="close" data-close aria-label="إغلاق">×</button><div class="detail-wrap">'+
+ let html='<button class="close" data-close aria-label="إغلاق">×</button><svg class="color-filter-defs" aria-hidden="true"><filter id="productGarmentColor" color-interpolation-filters="sRGB"><feColorMatrix id="productColorMatrix" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg><div class="detail-wrap">'+
   (image?'<img class="detail-photo" src="'+escapeHtml(image)+'" alt="'+escapeHtml(product.name)+'">':'')+
   '<div class="detail-content"><div class="eyebrow">PRODUCT / '+escapeHtml(product.slug||'')+'</div><h2>'+escapeHtml(product.name)+'</h2><p>'+escapeHtml(product.description||'')+'</p>'+
   '<div class="cart-summary"><span>السعر</span><b>'+money(product.price_iqd)+'</b></div>'+
@@ -135,6 +148,7 @@ function openProduct(product) {
   const variant=variants.find(v=>(!selectedSize||v.size===selectedSize)&&(!selectedColor||v.color===selectedColor))||null;
   modal.querySelectorAll('[data-detail-size]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.detailSize===selectedSize)));
   modal.querySelectorAll('[data-detail-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.detailColor===selectedColor)));
+  setProductPhotoColor(selectedColor);
   const status=modal.querySelector('#variantAvailability');
   const add=modal.querySelector('#detailAdd');
   if(variant){
@@ -282,6 +296,5 @@ async function init() {
   saveCart();
 }
 init();
-
 
 
