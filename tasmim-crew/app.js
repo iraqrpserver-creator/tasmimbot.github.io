@@ -165,7 +165,7 @@ async function loadAssets(){
  const platformNames={tiktok:'TikTok',instagram:'Instagram',facebook:'Facebook',whatsapp:'WhatsApp'};
  root.innerHTML=list.map(p=>{
   const media=(p.product_media||[]).find(x=>x.is_primary)||(p.product_media||[])[0];
-  const image=media?db.storage.from('tasmim-products').getPublicUrl(media.storage_path).data.publicUrl:'./assets/catalog/'+(fallbacks[p.slug]||'hoodie-light.jpg');
+  const image=media?db.storage.from('tasmim-products').getPublicUrl(media.storage_path).data.publicUrl:'./assets/catalog/'+(fallbacks[p.slug]||'hoodie-light.jpg')+'?v=20261223-color-stock-studio-v2';
   const stock=(p.product_variants||[]).reduce((n,v)=>n+Number(v.stock_quantity||0),0);
   const saved=assets.filter(a=>a.product_id===p.id);
   const baseDescription=String(p.description||'').trim();

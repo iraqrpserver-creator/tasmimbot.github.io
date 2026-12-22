@@ -62,7 +62,7 @@ function productPhoto(product) {
   const image=media.find(item=>item.is_primary)||media[0];
   if(image)return db.storage.from('tasmim-products').getPublicUrl(image.storage_path).data.publicUrl;
   const files={'essential-hoodie':'hoodie-light.jpg','hoodie-medium':'hoodie-medium.jpg','hoodie-oversized':'hoodie-oversized.jpg','hoodie-premium-zip':'hoodie-premium-zip.jpg','ring-tshirt':'tshirt-ring.jpg','tshirt-special-sizes':'tshirt-special-sizes.jpg','tshirt-half-oversized':'tshirt-half-oversized.jpg','light-zip-sweater':'sweater-light-zip.jpg'};
-  return './assets/catalog/'+(files[product.slug]||'hoodie-light.jpg');
+  return './assets/catalog/'+(files[product.slug]||'hoodie-light.jpg')+'?v=20261223-color-stock-studio-v2';
 }function variantText(variant) {
   return [variant?.size, variant?.color].filter(Boolean).join(' / ') || 'قياس موحد';
 }
